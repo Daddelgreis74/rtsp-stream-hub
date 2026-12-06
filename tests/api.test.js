@@ -216,3 +216,18 @@ test('User Management & 4-Role Hierarchy (Admin, CoAdmin, Moderator, User)', asy
   });
   assert.strictEqual(resAdminDeleteCoAdmin.status, 200);
 });
+
+test('Security Headers - X-Frame-Options is omitted to allow iframe embedding', async () => {
+  const resUi = await fetch(`${baseUrl}/`);
+  assert.strictEqual(resUi.status, 200);
+  assert.strictEqual(resUi.headers.get('x-frame-options'), null);
+
+  const scopedToken = jwt.sign(
+    { role: 'stream-viewer', scoped_camera_id: 999, can_view: 1, can_edit: 0 },
+    process.env.JWT_SECRET,
+    { expiresIn: '1h' }
+  );
+  const resStream = await fetch(`${baseUrl}/api/streams/mjpeg/999?token=${scopedToken}`);
+  assert.strictEqual(resStream.status, 404);
+  assert.strictEqual(resStream.headers.get('x-frame-options'), null);
+});
